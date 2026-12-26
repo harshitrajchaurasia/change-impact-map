@@ -6,48 +6,91 @@
 <link rel="stylesheet" href="style.css">
 </head><body><main>
 <header class="sign"><h1>Change impact map</h1>
-<p>Say where a code change starts and see every stop it reaches. This map covers Flask, a well-known open source project, and was drawn from its past commits.</p>
-<form class="ask" id="f"><input type="text" id="q" aria-label="Describe a change" value="make session cookies expire sooner" autocomplete="off"><button>Show the route</button></form>
-<div class="ideas" id="ideas"></div></header>
-<div class="work"><div id="graph" role="img" aria-label="Map of files, joined by the imports between them"></div>
-<section class="route"><h2 id="title">Loading the map...</h2><p id="note"></p><ul id="list"></ul></section></div>
-<p class="key"><span><i style="background:var(--high)"></i>High impact</span><span><i style="background:var(--medium)"></i>Medium</span><span><i style="background:var(--low)"></i>Low</span><span>Lines are imports. Drag to move, scroll to zoom, click a station to see its neighbours.</span></p>
+<p>Planning a code change? Describe it in plain words and see which files it is likely to touch, how risky each one is and why. The example project is Flask, a popular open source web framework.</p>
+<form class="ask" id="f"><input type="text" id="q" aria-label="Describe a change" placeholder="Describe a change" value="make session cookies expire sooner" autocomplete="off" enterkeyhint="go"><button>Show the route</button></form>
+<div class="ideas" id="ideas"><span>Or try:</span></div></header>
+<p class="key"><span>A station is a file. A line means one file uses the other.</span><span><i class="stop"></i>Change starts here</span><span><i style="background:var(--high)"></i>High: many files depend on it</span><span><i style="background:var(--medium)"></i>Medium: may change too</span><span><i style="background:var(--low)"></i>Low: worth a look</span></p>
+<div class="work"><div class="map" id="map"><div id="graph" role="img" aria-label="Map of files, joined by the imports between them. The list has the same results as text."></div>
+<div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">&minus;</button><button id="fit">Whole route</button></div>
+<div class="plate" id="plate" aria-live="polite" hidden></div></div>
+<section class="route" id="route"><h2 id="title" aria-live="polite">Loading the map...</h2><p id="note"></p><ol id="list"></ol></section></div>
 </main><footer class="foot"><p id="score"></p><p>Built by <a href="https://harshit.saakura.dev">Harshit Chaurasia</a> with Python, Git history and Cytoscape.js. It runs in your browser and calls no AI model. <a href="https://github.com/harshitrajchaurasia/change-impact-map">Read the code</a></p></footer>
 <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.min.js"></script>
 <script type="module">
-import {impact} from './impact.js';
-const $=i=>document.getElementById(i), map=await (await fetch('map.json')).json(), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+import {impact,tokens} from './impact.js';
+const $=i=>document.getElementById(i), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const map=await fetch('map.json').then(r=>r.json()).catch(()=>null);
+if(!map||!window.cytoscape){ $('title').textContent='The map did not load'; $('note').textContent='Check your connection and reload the page.'; throw new Error('map or drawing library missing'); }
 const COLOR={high:css('--high'),medium:css('--medium'),low:css('--low')}, short=p=>p.replace(/^(src\/flask|tests)\//,'').replaceAll('_','_\u200b');  // long names may break after _
 await Promise.all(['400 11px Overpass','700 14px Overpass'].map(f=>document.fonts.load(f))).catch(()=>{});  // the map measures its labels once
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const linked=new Set(map.imports.flat());
 const cy=cytoscape({container:$('graph'),minZoom:.2,maxZoom:3,
-  elements:[...map.files.map((f,i)=>({data:{id:'n'+i,label:short(f.path)}})).filter((_,i)=>linked.has(i)||map.files[i].commits>1),
+  // a fixed start position gives every visitor the same map
+  elements:[...map.files.map((f,i)=>({data:{id:'n'+i,i,label:short(f.path)},position:{x:900*Math.cos(i*2.4)*Math.sqrt(i/map.files.length),y:600*Math.sin(i*2.4)*Math.sqrt(i/map.files.length)}})).filter((_,i)=>linked.has(i)||map.files[i].commits>1),
     ...map.imports.map(([a,b])=>({data:{source:'n'+a,target:'n'+b}}))],
   style:[{selector:'node',style:{width:16,height:16,'background-color':'#fff','border-width':4,'border-color':css('--rail'),label:'data(label)','font-family':'Overpass','font-size':11,color:css('--grey'),'text-valign':'bottom','text-margin-y':4,'text-wrap':'ellipsis','text-max-width':118}},
     {selector:'edge',style:{width:4,'line-color':css('--rail'),'curve-style':'round-taxi','taxi-direction':'auto','taxi-radius':14,'taxi-turn':'50%'}},
-    ...Object.entries(COLOR).flatMap(([k,c])=>[{selector:'edge.'+k,style:{'line-color':c,width:10,'z-index':k==='high'?8:k==='medium'?7:6}},{selector:'node.'+k,style:{width:32,height:32,'border-width':8,'border-color':css('--ink'),color:css('--ink'),'font-size':19,'font-weight':700,'text-wrap':'wrap','text-max-width':165,'text-background-color':'#fff','text-background-opacity':.85,'text-background-padding':2,'z-index':9}}]),
-    {selector:'.dim',style:{opacity:.22}},{selector:'node.dim',style:{'text-opacity':0}},{selector:'.pick',style:{'background-color':css('--yellow')}}],
-  layout:{name:'cose',animate:false,nodeRepulsion:()=>90000,idealEdgeLength:()=>75,randomize:false}});
-// metro maps sit on a grid: move every station to the nearest free crossing
-{ const W=175,H=100,taken=new Set(), by=[...cy.nodes()].sort((a,b)=>b.degree()-a.degree());
-  for(const n of by){ const p=n.position(),x=Math.round(p.x/W),y=Math.round(p.y/H); let best;
-    for(let r=0;!best;r++) for(let i=-r;i<=r;i++) for(let j=-r;j<=r;j++){ if(Math.max(Math.abs(i),Math.abs(j))!==r||taken.has((x+i)+','+(y+j))) continue; const d=Math.hypot((x+i)*W-p.x,(y+j)*H-p.y); if(!best||d<best.d) best={d,x:x+i,y:y+j}; }
+    ...Object.entries(COLOR).flatMap(([k,c])=>[{selector:'edge.'+k,style:{'line-color':c,width:10,'z-index':k==='high'?8:k==='medium'?7:6}},{selector:'node.'+k,style:{width:32,height:32,'border-width':8,'border-color':c,color:css('--ink'),'font-size':25,'font-weight':700,'text-wrap':'wrap','text-max-width':185,'text-outline-color':'#fff','text-outline-width':4,'z-index':9,'transition-property':'width height border-width','transition-duration':still?0:.25}}]),
+    {selector:'.dim',style:{opacity:.4}},{selector:'node.dim',style:{'text-opacity':0}},{selector:'node.start',style:{'background-color':css('--yellow'),'border-color':css('--ink')}},{selector:'.pick',style:{width:44,height:44,'border-color':css('--blue')}}],
+  layout:{name:'cose',animate:false,nodeRepulsion:()=>90000,idealEdgeLength:()=>75,randomize:false,boundingBox:{x1:0,y1:0,w:1800,h:1200}}});
+// metro maps sit on a grid: spread the stations evenly over a wide one, each at the nearest free crossing
+{ const W=190,H=112,all=[...cy.nodes()],cols=Math.ceil(Math.sqrt(all.length*1.1)),rows=Math.ceil(all.length*1.12/cols),taken=new Set();
+  const rank=k=>new Map([...all].sort((a,b)=>a.position(k)-b.position(k)).map((n,i)=>[n.id(),i/all.length])), X=rank('x'), Y=rank('y');
+  for(const n of all.sort((a,b)=>b.degree()-a.degree())){ const px=X.get(n.id())*cols-.5,py=Y.get(n.id())*rows-.5; let best;
+    for(let x=0;x<cols;x++) for(let y=0;y<rows;y++){ const d=Math.hypot(x-px,(y-py)*.8); if(!taken.has(x+','+y)&&(!best||d<best.d)) best={d,x,y}; }
     taken.add(best.x+','+best.y); n.position({x:best.x*W,y:best.y*H}); } }
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function focus(i){ cy.elements().removeClass('pick'); const n=cy.$('#n'+i); if(!n.length) return; n.addClass('pick'); cy.animate({center:{eles:n},zoom:1.1},{duration:still?0:350}); }
-function show(){
-  const r=impact(map,$('q').value); cy.elements().removeClass('high medium low dim pick');
-  $('title').textContent=r.length?r.length+' stops on this route':'Nothing matches that';
-  $('note').textContent=r.length?'Most likely first.':'Try naming a feature, such as sessions, templates, config or blueprints.';
-  $('list').replaceChildren(...r.map(x=>{ const li=document.createElement('li'),b=document.createElement('button'),l=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small');
-    li.className=x.level;l.className='lv';l.textContent=x.level[0].toUpperCase()+x.level.slice(1)+' impact';n.textContent=x.path;s.textContent=x.why.join('. ')+'.';b.append(n,l,s);b.onclick=()=>focus(x.i);li.append(b);return li;}));
-  if(r.length){ cy.elements().addClass('dim'); const hit=cy.collection(r.map(x=>cy.$('#n'+x.i)[0]).filter(Boolean)); hit.removeClass('dim'); hit.edgesWith(hit).removeClass('dim'); r.slice().reverse().forEach(x=>{const n=cy.$('#n'+x.i); n.addClass(x.level); n.connectedEdges().intersection(hit.edgesWith(hit)).removeClass('high medium low').addClass(x.level);}); cy.fit(hit.length?hit:cy.elements(),55); if(cy.width()<600&&cy.zoom()<.6){ cy.zoom(.6); cy.center(cy.$('#n'+r[0].i)); }  // small screens: readable names first, the rest is a drag away
-    } else cy.fit(undefined,30);
+const uses=new Map(), usedBy=new Map(); map.imports.forEach(([a,b])=>{uses.set(a,(uses.get(a)||0)+1);usedBy.set(b,(usedBy.get(b)||0)+1)});
+const files=n=>n+(n===1?' file':' files');
+let route=[], hit=cy.collection(), timers=[];
+function frame(ms=0){  // the whole route in view, but on small screens readable names come first and the rest is a drag away
+  const small=cy.width()<600, box=hit.length?hit:cy.elements(); cy.stop();
+  const fit=cy.getFitViewport?.(box,small?30:40); if(!fit) return cy.fit(box,30);
+  if(small&&hit.length&&fit.zoom<.6){ const p=hit[0].position(); fit.zoom=.6; fit.pan={x:cy.width()/2-p.x*.6,y:cy.height()/2-p.y*.6}; }
+  ms&&!still?cy.animate(fit,{duration:ms}):cy.viewport(fit);
 }
-cy.on('tap','node',e=>{ const n=e.target; cy.elements().addClass('dim'); n.closedNeighborhood().removeClass('dim'); });
-cy.on('tap',e=>{ if(e.target===cy) show(); });
+function pick(i,move){
+  cy.elements().removeClass('pick'); document.querySelectorAll('#list .on').forEach(l=>l.classList.remove('on')); $('plate').hidden=i==null; if(i==null) return;
+  const n=cy.$('#n'+i), li=$('l'+i), box=$('route'); n.addClass('pick');
+  const name=document.createElement('b'); name.textContent=map.files[i].path;
+  $('plate').replaceChildren(name,`Uses ${files(uses.get(i)||0)} and ${usedBy.get(i)?'is used by '+files(usedBy.get(i)):'no other file uses it'}. Changed in ${map.files[i].commits} past commits.`+(li?'':' Not on this route.'));
+  if(li){ li.classList.add('on'); if(!move&&box.scrollHeight>box.clientHeight) box.scrollTo({top:li.offsetTop-box.clientHeight/3,behavior:still?'auto':'smooth'}); }
+  const at=n.length&&n.renderedPosition(), seen=at&&cy.width()>=600&&at.x>60&&at.y>30&&at.x<cy.width()-60&&at.y<cy.height()-110;
+  if(move&&n.length&&!seen) cy.stop().animate({center:{eles:n}},{duration:still?0:350});
+}
+function light(r){  // stations light up one by one, the way the change would spread
+  timers.forEach(clearTimeout); timers=[]; const lit=new Map();
+  cy.elements().removeClass('high medium low start').addClass('dim');
+  r.forEach((x,k)=>{ const go=()=>{ const n=cy.$('#n'+x.i); if(!n.length) return;
+      n.removeClass('dim').addClass(x.level+(x.start?' start':'')); lit.set(n.id(),x.level);
+      n.connectedEdges().forEach(e=>{ const o=e.source().same(n)?e.target():e.source(); if(lit.has(o.id())) e.removeClass('dim').addClass(lit.get(o.id())); });
+      if(k&&n.edgesWith(cy.nodes().filter(o=>lit.has(o.id()))).empty()){  // linked only through other files: light the shortest way there
+        const d=cy.elements().dijkstra({root:n}), near=cy.nodes().filter(o=>!o.same(n)&&lit.has(o.id())).min(o=>d.distanceTo(o));
+        if(near.value<4) d.pathTo(near.ele).edges().removeClass('dim').addClass(x.level); } };
+    still?go():timers.push(setTimeout(go,150+k*110)); });
+}
+function show(){
+  const text=$('q').value.trim(), r=route=impact(map,text), known=[...new Set(tokens(text))].filter(w=>map.idf[w]); pick(null);
+  $('title').textContent=r.length?files(r.length)+' on this route':text?'No file matches that':'Describe a change first';
+  $('note').textContent=r.length?'Most likely first, going by: '+known.join(', ')+'.':'Name a part of the project, such as sessions, templates, config or blueprints.';
+  $('list').replaceChildren(...r.map((x,k)=>{ const li=document.createElement('li'),b=document.createElement('button'),l=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small');
+    li.id='l'+x.i;li.className=x.level+(x.start?' start':'');li.style.setProperty('--k',k);l.className='lv';l.textContent=x.level[0].toUpperCase()+x.level.slice(1)+' impact';n.textContent=x.path;s.textContent=x.why.join('. ')+'.';b.append(n,l,s);b.onclick=()=>pick(x.i,true);li.append(b);return li;}));
+  for(const b of $('ideas').querySelectorAll('button')) b.setAttribute('aria-pressed',b.textContent===text);
+  $('route').scrollTop=0; hit=r.reduce((c,x)=>c.union(cy.$('#n'+x.i)),cy.collection());
+  if(r.length) light(r); else { timers.forEach(clearTimeout); cy.elements().removeClass('high medium low start dim'); }
+  frame(400);
+}
+cy.on('tap','node',e=>pick(e.target.data('i')));
+cy.on('tap',e=>{ if(e.target===cy) pick(null); });
+cy.on('mouseover','node',()=>$('graph').style.cursor='pointer'); cy.on('mouseout','node',()=>$('graph').style.cursor='');
+let wait; cy.on('resize',()=>{ clearTimeout(wait); wait=setTimeout(frame,150); });
+const zoom=k=>cy.stop().animate({zoom:{level:cy.zoom()*k,renderedPosition:{x:cy.width()/2,y:cy.height()/2}}},{duration:still?0:180});
+$('in').onclick=()=>zoom(1.4); $('out').onclick=()=>zoom(1/1.4); $('fit').onclick=()=>{pick(null);frame(350)};
+// the page keeps scrolling over the map: zooming takes Ctrl and the wheel, moving on a phone takes two fingers
+$('map').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) e.stopPropagation(); },{capture:true,passive:true});
+$('map').addEventListener('touchmove',e=>{ if(e.touches.length<2) e.stopPropagation(); },{capture:true,passive:true});
 $('f').onsubmit=e=>{e.preventDefault();show()};
-for(const t of ['make session cookies expire sooner','load config from a toml file','blueprint url prefix is ignored when nested','stream a template response','new command line option']){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('q').value=t;show()};$('ideas').append(b);}
-$('score').innerHTML='How good is it? I hid the newest 100 commits and gave it only the first line of each message. In 76 of 100 it named a file that really changed within its first ten guesses, and in 57 of 100 within its first five.';
+for(const t of ['make session cookies expire sooner','load config from a toml file','blueprint url prefix is ignored','stream a template response','new command line option']){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('q').value=t;show()};$('ideas').append(b);}
+$('score').textContent='How good is it? I hid the newest 100 commits and gave it only the first line of each message. In 76 of 100 it named a file that really changed within its first ten guesses, and in 57 of 100 within its first five.';
 show(); window.ready=true;
 </script></body></html>

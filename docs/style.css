@@ -10,32 +10,41 @@ button:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 body { background: #fff; color: var(--ink); font: 400 1.05rem/1.5 Overpass, 'Segoe UI', sans-serif; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.sign { background: var(--blue); color: #fff; border-bottom: 10px solid var(--yellow); padding: clamp(1.3rem, 3vw, 2.2rem) clamp(1rem, 4vw, 3rem); }
-.sign h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
-.sign p { max-width: 46rem; margin-top: .6rem; font-size: 1.1rem; }
+.sign { background: var(--blue); color: #fff; border-bottom: 10px solid var(--yellow); padding: clamp(1.1rem, 2vw, 1.5rem) clamp(1rem, 3vw, 2.2rem) .8rem; }
+.sign h1 { font-size: clamp(2rem, 4vw, 2.7rem); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.sign p { max-width: 60rem; margin-top: .4rem; font-size: 1.1rem; text-wrap: pretty; }
 .sign :focus-visible { outline-color: var(--yellow); }
-.ask { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.3rem; max-width: 52rem; }
+.ask { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; max-width: 60rem; }
 .ask input { flex: 1 1 18rem; min-width: 0; padding: .8rem 1rem; border: 0; border-radius: 4px; font-size: 1.15rem; color: var(--ink); background: #fff; }
 .ask button { flex: 0 0 auto; padding: .8rem 1.4rem; border: 0; border-radius: 4px; background: var(--yellow); color: var(--ink); font-weight: 700; font-size: 1.1rem; }
 .ask button:hover { background: #fff; }
-.ideas { display: flex; flex-wrap: wrap; gap: .2rem 1.3rem; margin-top: .9rem; }
+.ideas { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin-top: .6rem; align-items: baseline; font-size: 1rem; }
 .ideas button { background: none; border: 0; padding: .3rem 0; color: #fff; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-align: left; }
-.ideas button:hover { color: var(--yellow); }
-.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); }
-#graph { height: max(30rem, 74vh); }
-.route { height: max(30rem, 74vh); overflow: auto; padding: 1.4rem clamp(1rem, 2.5vw, 2rem) 1rem 1.2rem; border-left: 1px solid var(--rail); }
+.ideas button:hover, .ideas [aria-pressed=true] { color: var(--yellow); }
+main { display: grid; grid-template-rows: auto auto 1fr; min-height: max(100vh, 44rem); }
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); min-height: 0; }
+.map { position: relative; min-height: 24rem; }
+#graph { position: absolute; inset: 0; } #graph * { touch-action: pan-y !important; }
+.zoom { position: absolute; bottom: .8rem; right: .8rem; display: flex; gap: .3rem; }
+.zoom button { min-width: 2.6rem; height: 2.6rem; padding: 0 .8rem; border: 2px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); font-weight: 700; } .zoom button:hover { background: var(--yellow); }
+.plate { position: absolute; left: .8rem; bottom: .8rem; max-width: min(26rem, calc(100% - 1.6rem)); padding: .6rem .9rem .5rem; border-radius: 4px; background: var(--blue); color: #fff; font-size: .95rem; line-height: 1.35; } .plate b { display: block; overflow-wrap: anywhere; font-size: 1.05rem; }
+.route { position: relative; height: 0; min-height: 100%; overflow: auto; padding: 1.2rem 1.4rem 1rem 1.2rem; border-left: 1px solid var(--rail); }
 .route h2 { font-size: 1.5rem; font-weight: 800; }
 .route > p { color: var(--grey); }
 #list { list-style: none; margin: 1.1rem 0 0; padding: 0; }
-#list li { position: relative; padding-left: 2.4rem; --line: var(--low); }
+#list li { position: relative; padding-left: 1.9rem; --line: var(--low); }
 #list li.high { --line: var(--high); } #list li.medium { --line: var(--medium); }
 #list li::before { content: ""; position: absolute; left: .55rem; top: 0; bottom: 0; width: .5rem; background: var(--line); }
 #list li:first-child::before { top: .9rem; } #list li:last-child::before { bottom: auto; height: .9rem; }
 #list li::after { content: ""; position: absolute; left: 0; top: .25rem; width: 1.6rem; height: 1.6rem; border: .34rem solid var(--ink); border-radius: 50%; background: #fff; }
-#list button { display: block; width: 100%; padding: .2rem 0 1.1rem; border: 0; background: none; color: var(--ink); text-align: left; }
+#list button { display: block; width: 100%; padding: .2rem 0 1.1rem .6rem; border: 0; background: none; color: var(--ink); text-align: left; }
 #list b { font-size: 1.08rem; overflow-wrap: anywhere; } #list button:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--line); }
+#list .start::after { background: var(--yellow); } #list .on button { background: linear-gradient(var(--yellow), var(--yellow)) 0 .2rem / .25rem calc(100% - 1.1rem) no-repeat; } #list .on b { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--line); }
+#list li { animation: arrive .3s calc(.15s + var(--k) * .11s) both; } @keyframes arrive { from { opacity: 0; } }
 #list .lv { display: block; font-weight: 600; font-size: .95rem; } #list small { display: block; color: var(--grey); font-size: .93rem; line-height: 1.4; }
-.key { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; padding: .9rem clamp(1rem, 4vw, 3rem); border-top: 1px solid var(--rail); border-bottom: 1px solid var(--rail); }
-.key i { display: inline-block; width: 1.9rem; height: .5rem; margin-right: .5rem; vertical-align: middle; }
-.foot { padding: 1.4rem clamp(1rem, 4vw, 3rem) 2.4rem; color: var(--grey); max-width: 62rem; } .foot p + p { margin-top: .7rem; } .foot a { color: var(--blue); }
-@media (max-width: 860px) { .work { grid-template-columns: minmax(0, 1fr); } #graph { height: 24rem; } .route { height: auto; border-left: 0; border-top: 1px solid var(--rail); } }
+.key { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; padding: .55rem clamp(1rem, 3vw, 2.2rem); border-bottom: 1px solid var(--rail); font-size: .95rem; }
+.key i { display: inline-block; width: 1.6rem; height: .5rem; margin-right: .45rem; vertical-align: middle; } .key .stop { width: 1.15rem; height: 1.15rem; border: .25rem solid var(--ink); border-radius: 50%; background: var(--yellow); vertical-align: -.2rem; }
+.foot { border-top: 1px solid var(--rail); padding: 1.4rem clamp(1rem, 4vw, 3rem) 2.4rem; color: var(--grey); max-width: 62rem; } .foot p + p { margin-top: .7rem; } .foot a { color: var(--blue); }
+/* on a phone the map stays in view while the list scrolls under it */
+@media (max-width: 860px) { main { display: block; } .work { display: block; } .map { position: sticky; top: 0; z-index: 2; height: 40vh; min-height: 16rem; background: #fff; border-bottom: 1px solid var(--rail); } .route { height: auto; border-left: 0; } .key { font-size: .9rem; gap: .1rem 1rem; } .zoom { top: .5rem; right: .5rem; bottom: auto; } }
+@media (max-width: 600px) { .ideas { flex-wrap: nowrap; overflow-x: auto; margin-right: -1rem; } .ideas > * { flex: 0 0 auto; } }
