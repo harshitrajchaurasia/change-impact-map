@@ -14,7 +14,94 @@
 <div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">&minus;</button><button id="fit">Whole route</button></div>
 <div class="plate" id="plate" aria-live="polite" hidden></div></div>
 <section class="route" id="route"><h2 id="title" aria-live="polite">Loading the map...</h2><p id="note"></p><ol id="list"></ol></section></div>
-</main><footer class="foot"><p id="score"></p><p>Built by <a href="https://harshit.saakura.dev">Harshit Chaurasia</a> with Python, Git history and Cytoscape.js. It runs in your browser and calls no AI model. <a href="https://github.com/harshitrajchaurasia/change-impact-map">Read the code</a></p></footer>
+</main>
+<div class="story">
+<section class="lines" id="how" aria-labelledby="how-h">
+  <div class="inner">
+    <h2 id="how-h">Three lines meet at your change</h2>
+    <p class="lead">A project already knows which files move together. The map reads it from three places in 601 of Flask's commits, then joins them into one route.</p>
+    <ol class="three">
+      <li style="--c:#8e3a9d"><span class="stn"></span><div><b>History</b><p class="fact">app.py and blueprints.py changed together in 20 commits.</p><p>Files that changed together before tend to change together again.</p></div></li>
+      <li style="--c:#0098a6"><span class="stn"></span><div><b>Imports</b><p class="fact">52 files use flask/__init__.py.</p><p>Change a file and everything that uses it may need a look.</p></div></li>
+      <li style="--c:#0b2f7e"><span class="stn"></span><div><b>Words</b><p class="fact">&ldquo;cookie&rdquo; leads to sessions.py.</p><p>Commit messages, function names and class names, so you can say it your way.</p></div></li>
+    </ol>
+    <div class="meet">
+      <p class="meet-h"><span class="stn big"></span>Where they meet: <q>make session cookies expire sooner</q></p>
+      <ol class="mini">
+        <li class="high"><b>sessions.py</b><span>High: the change starts here. 6 other files use it.</span></li>
+        <li class="medium"><b>test_basic.py</b><span>Medium: changed in 2 of the 8 past commits to sessions.py.</span></li>
+        <li class="medium"><b>app.py</b><span>Medium: uses a file that would change.</span></li>
+      </ol>
+      <a class="again" href="#f">Try your own change</a>
+    </div>
+  </div>
+</section>
+
+<section class="proof" id="proof" aria-labelledby="proof-h">
+  <div class="inner">
+    <h2 id="proof-h">Does it work?</h2>
+    <p class="big">I hid Flask's newest 100 commits and gave the map only the first line of each message. Within ten guesses it named a file that really changed <strong>76 times</strong>.</p>
+    <div class="board">
+      <div class="dots" id="dots" role="img" aria-label="100 commits: 57 found in the first 5 guesses, 19 more in the first 10, 24 missed"></div>
+      <ul class="legend">
+        <li><i class="five"></i><b>57</b> in the first 5 guesses</li>
+        <li><i class="ten"></i><b>19</b> more in the first 10</li>
+        <li><i class="miss"></i><b>24</b> missed</li>
+      </ul>
+    </div>
+    <div class="vs">
+      <h3>Against the lazy answer</h3>
+      <p>Always naming the busiest files is a fair test, because busy files do change a lot.</p>
+      <dl>
+        <div><dt>First 5 guesses</dt><dd><span class="bar" style="--v:57"><b>Map 57</b></span><span class="bar base" style="--v:46"><b>Busiest files 46</b></span></dd></div>
+        <div><dt>First 10 guesses</dt><dd><span class="bar" style="--v:76"><b>Map 76</b></span><span class="bar base" style="--v:71"><b>Busiest files 71</b></span></dd></div>
+      </dl>
+      <p class="honest">The honest part: by ten guesses the busy files almost catch up, so the map earns its keep at the top of the list. Check it with <code>node tests/evaluate.mjs docs/map.json new</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="why" id="why" aria-labelledby="why-h">
+  <div class="inner">
+    <h2 id="why-h">Why not just search, or ask a chatbot?</h2>
+    <ul class="cases">
+      <li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="8" width="30" height="40" rx="3" fill="#fff" stroke="#14181f" stroke-width="3"/><path d="M16 18h18M16 25h14M16 32h18" stroke="#ccd2da" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="38" r="10" fill="#fff" stroke="#14181f" stroke-width="4"/><path d="M47 45l8 8" stroke="#14181f" stroke-width="5" stroke-linecap="round"/><path d="M36 38h8" stroke="#ffcd00" stroke-width="4" stroke-linecap="round"/></svg>
+        <h3>Search finds the word</h3><p>It lists every file that says &ldquo;cookie&rdquo;. It cannot tell you which other files usually change along with sessions.py.</p></li>
+      <li><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14a4 4 0 0 1 4-4h36a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H28l-10 9v-9h-4a4 4 0 0 1-4-4z" fill="#fff" stroke="#14181f" stroke-width="3" stroke-linejoin="round"/><path d="M26 21a6 6 0 1 1 8 5.7c-1.4.5-2 1.4-2 2.8V31" fill="none" stroke="#14181f" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="36.5" r="2.2" fill="#14181f"/></svg>
+        <h3>A chatbot has to read your code</h3><p>That means sending it somewhere, and it still cannot see your history. The map calls no AI model, and nothing leaves your browser.</p></li>
+      <li><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="17" r="7" fill="#fff" stroke="#14181f" stroke-width="3"/><path d="M9 52c0-9 6-16 13-16s13 7 13 16" fill="#fff" stroke="#14181f" stroke-width="3"/><path d="M36 20h10l8 14h6" fill="none" stroke="#ffcd00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="20" r="3.5" fill="#fff" stroke="#14181f" stroke-width="2.5"/><circle cx="57" cy="34" r="3.5" fill="#fff" stroke="#14181f" stroke-width="2.5"/></svg>
+        <h3>The one person who knows</h3><p>Every team has someone with this map in their head. This writes it down from the history, for the new joiner and for the reviewer at 6 pm.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="yours" id="yours" aria-labelledby="yours-h">
+  <div class="inner">
+    <h2 id="yours-h">Map your own project</h2>
+    <p class="lead">Any Git repository of Python code. You need Python 3.9 or newer, Git, and Node 18 for the terminal. Nothing to install, and your code stays on your computer.</p>
+    <form class="cfg" id="cfg" autocomplete="off">
+      <label>Where your repository is<input id="c-repo" value="~/code/shop" spellcheck="false"></label>
+      <label>Its name on the map<input id="c-name" value="Shop"></label>
+      <label>A change to try<input id="c-ask" value="add a discount field to orders"></label>
+    </form>
+    <ol class="steps">
+      <li><h3>Read the history</h3><p>Flask, with 5,500 commits, takes under a second.</p><pre><code id="s1"></code></pre><button type="button" class="copy" data-for="s1">Copy</button></li>
+      <li><h3>Ask in the terminal</h3><p>The same answer as the page, as text.</p><pre><code id="s2"></code></pre><button type="button" class="copy" data-for="s2">Copy</button></li>
+      <li><h3>Open your map</h3><p>Then go to http://localhost:8000.</p><pre><code id="s3"></code></pre><button type="button" class="copy" data-for="s3">Copy</button></li>
+    </ol>
+  </div>
+</section>
+
+<section class="end" id="contact" aria-labelledby="end-h">
+  <div class="inner">
+    <span class="terminus" aria-hidden="true"></span>
+    <h2 id="end-h">Rather have it built for you?</h2>
+    <p>I build developer tools and automation for teams, like this map for your own codebase.</p>
+    <a class="go" href="https://harshit.saakura.dev">See my work</a>
+  </div>
+</section>
+</div>
+<footer class="foot"><p id="score"></p><p>Built by <a href="https://harshit.saakura.dev">Harshit Chaurasia</a> with Python, Git history and Cytoscape.js. It runs in your browser and calls no AI model. <a href="https://github.com/harshitrajchaurasia/change-impact-map">Read the code</a></p></footer>
 <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.min.js"></script>
 <script type="module">
 import {impact,tokens} from './impact.js';
@@ -93,4 +180,22 @@ $('f').onsubmit=e=>{e.preventDefault();show()};
 for(const t of ['make session cookies expire sooner','load config from a toml file','blueprint url prefix is ignored','stream a template response','new command line option']){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('q').value=t;show()};$('ideas').append(b);}
 $('score').textContent='How good is it? I hid the newest 100 commits and gave it only the first line of each message. In 76 of 100 it named a file that really changed within its first ten guesses, and in 57 of 100 within its first five.';
 show(); window.ready=true;
-</script></body></html>
+</script>
+<script>
+// the story below the map: things draw in as they scroll into view; the builder writes your commands
+document.documentElement.classList.add('js');
+{ const dots=document.getElementById('dots');
+  for(let k=0;k<100;k++){ const i=document.createElement('i'); i.className=k<57?'five':k<76?'ten':'miss'; i.style.setProperty('--k',k); dots.append(i); } }
+const seen=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); seen.unobserve(e.target); } }),{threshold:.25});
+document.querySelectorAll('.story section').forEach(s=>seen.observe(s));
+{ const v=id=>document.getElementById(id).value.trim(), q=t=>/^[\w./~-]+$/.test(t)?t:'"'+t.replace(/(["$`])/g,'\\$1')+'"';
+  const write=()=>{ const repo=v('c-repo')||'path/to/your/repo';
+    document.getElementById('s1').textContent=`git clone https://github.com/harshitrajchaurasia/change-impact-map\ncd change-impact-map\npython analyze.py ${q(repo)} docs/map.json --name ${q(v('c-name')||'My project')}`;
+    document.getElementById('s2').textContent=`node docs/impact.js docs/map.json ${q(v('c-ask')||'describe a change')}`;
+    document.getElementById('s3').textContent='python -m http.server -d docs'; };
+  document.getElementById('cfg').addEventListener('input',write); document.getElementById('cfg').addEventListener('submit',e=>e.preventDefault()); write();
+  document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{ const t=document.getElementById(b.dataset.for).textContent;
+    try{ await navigator.clipboard.writeText(t); b.textContent='Copied'; }catch{ getSelection().selectAllChildren(document.getElementById(b.dataset.for)); b.textContent='Selected, press Ctrl+C'; }
+    setTimeout(()=>b.textContent='Copy',1800); })); }
+</script>
+</body></html>
