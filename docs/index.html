@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Change impact map</title><meta name="description" content="Describe a code change in plain words and see which files it would touch, how serious each hit is and why.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230f766e'/><path d='M9 9 23 16 9 23' stroke='white' stroke-width='2' fill='none'/><circle cx='9' cy='9' r='3' fill='white'/><circle cx='23' cy='16' r='3' fill='white'/><circle cx='9' cy='23' r='3' fill='white'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--c:#0f766e}
+.ask{display:grid;grid-template-columns:1fr auto;gap:.6rem;margin-top:1.5rem;max-width:44rem} label{font-weight:600}
+#work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.3rem;margin-top:1.6rem;align-items:start}
+#graph{height:min(70vh,620px);padding:0;overflow:hidden} .side{max-height:min(70vh,620px);overflow:auto}
+@media(max-width:860px){#work{grid-template-columns:minmax(0,1fr)}#graph{height:380px}.side{max-height:none}}
+#list{list-style:none;margin:.6rem 0 0;padding:0} #list button{width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:.75rem .1rem;background:none;color:var(--ink);font-weight:400}
+#list button:hover b{color:var(--c)} #list b{overflow-wrap:anywhere} #list small{display:block;color:var(--ink-2);font-size:.92rem;line-height:1.45;margin-top:.2rem}
+.lv{float:right;font-weight:600;font-size:.88rem;margin-left:.6rem}.high{color:var(--bad)}.medium{color:var(--warn)}.low{color:var(--ink-2)}
+.key span{margin-right:1.1rem;white-space:nowrap}.key i{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;margin-right:.35rem}
+</style></head><body><main class="page">
+<h1>Change impact map</h1>
+<p class="lead">Describe a change in plain words. It works out which files you would end up touching, how serious each one is and why. This map was made from the past commits of Flask, a well-known open source project.</p>
+<form class="ask" id="f"><input type="text" id="q" aria-label="Describe a change" value="make session cookies expire sooner" autocomplete="off"><button class="main">Show impact</button></form>
+<div class="row" id="ideas"></div>
+<div id="work"><div class="panel" id="graph" role="img" aria-label="Graph of files and the imports between them"></div>
+<section class="panel side"><h2 id="title">Loading the map...</h2><p id="note"></p><ul id="list"></ul></section></div>
+<p class="key"><span><i style="background:#d92d20"></i>high</span><span><i style="background:#f59e0b"></i>medium</span><span><i style="background:#14b8a6"></i>low</span><span>Lines are imports. Drag to move, scroll to zoom, click a file to see its neighbours.</span></p>
+<p id="score"></p>
+</main><footer>Built by <a href="https://harshit.saakura.dev">Harshit Chaurasia</a> with Python, Git history and Cytoscape.js. It runs in your browser and calls no AI model. <a href="https://github.com/harshitrajchaurasia/change-impact-map">Read the code</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.min.js"></script>
+<script type="module">
+import {impact} from './impact.js';
+const $=i=>document.getElementById(i), map=await (await fetch('map.json')).json(), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COLOR={high:'#d92d20',medium:'#f59e0b',low:'#14b8a6'}, short=p=>p.replace(/^src\/flask\//,'').replace(/^tests\//,'tests/');
+const linked=new Set(map.imports.flat());
+const cy=cytoscape({container:$('graph'),minZoom:.2,maxZoom:3,
+  elements:[...map.files.map((f,i)=>({data:{id:'n'+i,label:short(f.path),size:14+Math.sqrt(f.commits)*3}})).filter((_,i)=>linked.has(i)||map.files[i].commits>1),
+    ...map.imports.map(([a,b])=>({data:{source:'n'+a,target:'n'+b}}))],
+  style:[{selector:'node',style:{width:'data(size)',height:'data(size)','background-color':css('--line'),'border-width':1,'border-color':css('--ink-2'),label:'data(label)','font-size':9,color:css('--ink-2'),'text-opacity':.55,'text-valign':'bottom','text-margin-y':3}},
+    {selector:'edge',style:{width:1,'line-color':css('--line'),'curve-style':'bezier','target-arrow-shape':'triangle','target-arrow-color':css('--line'),'arrow-scale':.7}},
+    ...Object.entries(COLOR).map(([k,c])=>({selector:'.'+k,style:{'background-color':c,'border-color':c,'text-opacity':1,color:css('--ink'),'font-size':12,'font-weight':'bold','z-index':9}})),
+    {selector:'.dim',style:{opacity:.18}},{selector:'.pick',style:{'border-width':5,'border-color':css('--ink')}}],
+  layout:{name:'cose',animate:false,nodeRepulsion:()=>90000,idealEdgeLength:()=>75,randomize:false}});
+function focus(i){ cy.elements().removeClass('pick'); const n=cy.$('#n'+i); if(!n.length) return; n.addClass('pick'); cy.animate({center:{eles:n},zoom:1.25},{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:350}); }
+function show(){
+  const r=impact(map,$('q').value); cy.elements().removeClass('high medium low dim pick');
+  $('title').textContent=r.length?r.length+' files to look at':'Nothing matches that';
+  $('note').textContent=r.length?'Most likely first.':'Try naming a feature, such as sessions, templates, config or blueprints.';
+  $('list').replaceChildren(...r.map(x=>{ const li=document.createElement('li'),b=document.createElement('button'),l=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small');
+    l.className='lv '+x.level;l.textContent=x.level;n.textContent=x.path;s.textContent=x.why.join('. ')+'.';b.append(l,n,s);b.onclick=()=>focus(x.i);li.append(b);return li;}));
+  if(r.length){ cy.elements().addClass('dim'); const hit=cy.collection(r.map(x=>cy.$('#n'+x.i)[0]).filter(Boolean)); hit.removeClass('dim'); hit.edgesWith(hit).removeClass('dim'); r.forEach(x=>cy.$('#n'+x.i).addClass(x.level)); cy.fit(hit.length?hit:cy.elements(),50); } else cy.fit(undefined,30);
+}
+cy.on('tap','node',e=>{ const n=e.target; cy.elements().addClass('dim'); n.closedNeighborhood().removeClass('dim'); });
+cy.on('tap',e=>{ if(e.target===cy) show(); });
+$('f').onsubmit=e=>{e.preventDefault();show()};
+for(const t of ['make session cookies expire sooner','load config from a toml file','blueprint url prefix is ignored when nested','stream a template response','new command line option']){const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('q').value=t;show()};$('ideas').append(b);}
+$('score').innerHTML='How good is it? I hid the newest 100 commits and gave it only the first line of each message. In 76 of 100 it named a file that really changed within its first ten guesses, and in 57 of 100 within its first five.';
+show(); window.ready=true;
+</script></body></html>
